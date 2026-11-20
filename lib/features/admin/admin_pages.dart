@@ -485,21 +485,70 @@ class _TelegramPageState extends State<TelegramPage> {
 // النسخ الاحتياطي
 // =====================================================================
 
-class BackupPage extends StatelessWidget {
+class BackupPage extends StatefulWidget {
   const BackupPage({super.key});
   @override
+  State<BackupPage> createState() => _BackupPageState();
+}
+
+class _BackupPageState extends State<BackupPage> {
+  @override
   Widget build(BuildContext context) {
+    final days = BackupService.daysSinceBackup();
+    final stale = days < 0 || days >= 2;
+    final statusColor = days < 0 ? AppColors.danger : (stale ? AppColors.gold : AppColors.success);
+    final statusText = days < 0
+        ? 'لم تُحفظ أي نسخة احتياطية بعد — احفظ نسخة الآن حتى لا تضيع بياناتك'
+        : days == 0
+            ? 'آخر نسخة احتياطية: اليوم — بياناتك محمية'
+            : 'آخر نسخة احتياطية قبل $days ${days == 1 ? 'يوم' : 'أيام'} — يُفضّل حفظ نسخة جديدة';
+    final autoTg = SettingsRepo.instance.get('auto_backup_telegram', '1') != '0';
     return _Page(title: 'النسخ الاحتياطي', children: [
+      Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: statusColor.withValues(alpha: .12),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: statusColor.withValues(alpha: .4)),
+        ),
+        child: Row(children: [
+          Icon(stale ? Icons.warning_amber_rounded : Icons.verified_rounded, color: statusColor),
+          const SizedBox(width: 12),
+          Expanded(child: Text(statusText, style: TextStyle(color: statusColor, fontWeight: FontWeight.w700, height: 1.4))),
+        ]),
+      ),
+      const SizedBox(height: 16),
       Text('كل بيانات المحل محفوظة على هذا الجهاز. احفظ نسخة احتياطية بانتظام حتى لا تضيع البيانات إذا تلف الجهاز أو حُذف البرنامج. '
           'البرنامج يحفظ أيضاً نسخة تلقائية يومية داخلية (آخر 7 أيام).',
           style: TextStyle(color: context.cs.onSurfaceVariant)),
       const SizedBox(height: 16),
+      if (TelegramService.instance.configured)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: AppCard(
+            child: SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              value: autoTg,
+              onChanged: (v) async {
+                await SettingsRepo.instance.set('auto_backup_telegram', v ? '1' : '0');
+                if (mounted) setState(() {});
+              },
+              secondary: const IconBadge(icon: Icons.cloud_sync_rounded, color: Color(0xFF229ED9), size: 48),
+              title: const Text('نسخة احتياطية يومية إلى تليجرام', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+              subtitle: Text('تُرسل نسخة كاملة تلقائياً مرة كل يوم — تبقى بياناتك محفوظة حتى لو ضاع الجهاز',
+                  style: TextStyle(color: context.cs.onSurfaceVariant, fontSize: 12.5)),
+            ),
+          ),
+        ),
       _BackupAction(
         icon: Icons.ios_share_rounded,
         color: AppColors.teal,
         title: 'حفظ / مشاركة نسخة احتياطية',
         subtitle: 'احفظها في الملفات أو Google Drive أو أرسلها بالواتساب',
-        onTap: () => guard(context, BackupService.share),
+        onTap: () async {
+          await guard(context, BackupService.share);
+          if (mounted) setState(() {});
+        },
       ),
       _BackupAction(
         icon: Icons.send_rounded,
@@ -510,6 +559,7 @@ class BackupPage extends StatelessWidget {
           toast(context, 'جاري الإرسال...', icon: Icons.cloud_upload_rounded);
           final err = await BackupService.sendToTelegram();
           if (context.mounted) toast(context, err ?? 'تم إرسال النسخة إلى تليجرام', error: err != null);
+          if (mounted) setState(() {});
         },
       ),
       _BackupAction(

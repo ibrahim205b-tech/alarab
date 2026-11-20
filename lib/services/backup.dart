@@ -46,28 +46,59 @@ class BackupService {
       files: [XFile(f.path, mimeType: 'application/json')],
       subject: 'نسخة احتياطية - ${SettingsRepo.instance.shopName}',
     ));
+    await _recordBackup();
   }
 
-  static Future<String?> sendToTelegram() async {
+  static Future<String?> sendToTelegram({bool auto = false}) async {
     final bytes = await exportBytes();
-    return TelegramService.instance
-        .sendDocument(bytes, fileName(), '🗄 نسخة احتياطية — ${SettingsRepo.instance.shopName}\n${dateTimeStr(DateTime.now())}');
+    final tag = auto ? '🗄 نسخة احتياطية تلقائية' : '🗄 نسخة احتياطية';
+    final err = await TelegramService.instance
+        .sendDocument(bytes, fileName(), '$tag — ${SettingsRepo.instance.shopName}\n${dateTimeStr(DateTime.now())}');
+    if (err == null) await _recordBackup();
+    return err;
   }
 
-  /// نسخة تلقائية يومية داخل ذاكرة التطبيق (آخر 7 نسخ)
+  static String _today() {
+    final n = DateTime.now();
+    return '${n.year}${two(n.month)}${two(n.day)}';
+  }
+
+  static Future<void> _recordBackup() async {
+    await SettingsRepo.instance.set('last_backup_at', '${nowMs()}');
+  }
+
+  /// آخر وقت حُفظت فيه نسخة احتياطية (أي طريقة)
+  static int lastBackupAt() => SettingsRepo.instance.integer('last_backup_at');
+
+  /// عدد الأيام منذ آخر نسخة احتياطية (-1 إذا لم تُؤخذ أي نسخة)
+  static int daysSinceBackup() {
+    final last = lastBackupAt();
+    if (last == 0) return -1;
+    return DateTime.now().difference(DateTime.fromMillisecondsSinceEpoch(last)).inDays;
+  }
+
+  /// نسخة تلقائية يومية: تُحفظ داخل الجهاز (آخر 7 نسخ) وتُرسل إلى تليجرام تلقائياً إن كان مفعّلاً.
+  /// هكذا تبقى بيانات المحل محفوظة حتى لو ضاع الجهاز أو أُعيد تثبيت البرنامج.
   static Future<void> autoBackup() async {
     try {
       final dir = Directory(p.join((await getApplicationDocumentsDirectory()).path, 'backups'));
       await dir.create(recursive: true);
-      final n = DateTime.now();
-      final name = 'auto-${n.year}${two(n.month)}${two(n.day)}.json';
-      final f = File(p.join(dir.path, name));
-      if (await f.exists()) return;
-      await f.writeAsBytes(await exportBytes(), flush: true);
-      final files = (await dir.list().toList()).whereType<File>().toList()
-        ..sort((a, b) => b.path.compareTo(a.path));
-      for (final old in files.skip(7)) {
-        await old.delete();
+      final f = File(p.join(dir.path, 'auto-${_today()}.json'));
+      if (!await f.exists()) {
+        await f.writeAsBytes(await exportBytes(), flush: true);
+        final files = (await dir.list().toList()).whereType<File>().toList()..sort((a, b) => b.path.compareTo(a.path));
+        for (final old in files.skip(7)) {
+          await old.delete();
+        }
+        await _recordBackup();
+      }
+    } catch (_) {}
+    // نسخة تلقائية إلى تليجرام مرة واحدة يومياً
+    try {
+      final s = SettingsRepo.instance;
+      if (TelegramService.instance.enabled && s.get('auto_backup_telegram', '1') != '0' && s.get('last_tg_backup') != _today()) {
+        final err = await sendToTelegram(auto: true);
+        if (err == null) await s.set('last_tg_backup', _today());
       }
     } catch (_) {}
   }
