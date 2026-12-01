@@ -1,0 +1,60 @@
+name: بناء ويندوز
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.9'
+          channel: stable
+          cache: true
+
+      - name: تفعيل سطح مكتب ويندوز
+        run: flutter config --enable-windows-desktop
+
+      - name: تثبيت الحزم
+        run: flutter pub get
+
+      - name: بناء نسخة ويندوز
+        run: |
+          $SECRET = "${{ secrets.ALARAB_LICENSE_SECRET }}"
+          if ($SECRET) {
+            flutter build windows --release --build-number=${{ github.run_number }} --dart-define=ALARAB_LICENSE_SECRET=$SECRET
+          } else {
+            flutter build windows --release --build-number=${{ github.run_number }}
+          }
+
+      - name: ضغط النسخة
+        run: Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath alarab-windows-v1.1.${{ github.run_number }}.zip
+
+      - name: رفع الملف
+        uses: actions/upload-artifact@v4
+        with:
+          name: alarab-windows
+          path: '*.zip'
+
+      - name: إصدار للتحميل المباشر
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: win-v1.1.${{ github.run_number }}
+          name: نظام المبيعات — ويندوز v1.1.${{ github.run_number }}
+          body: |
+            نسخة ويندوز من البرنامج (تعمل بنفس الوقت مع نسخة الأندرويد على نفس البيانات محلياً).
+            طريقة التشغيل:
+            1. حمّل الملف المضغوط (zip) من الأسفل.
+            2. فك الضغط في مجلد على جهازك.
+            3. شغّل الملف alarab.exe داخل المجلد.
+            ملاحظة: احتفظ بكل الملفات داخل المجلد مع بعض — لا تنقل alarab.exe لوحده.
+          files: '*.zip'

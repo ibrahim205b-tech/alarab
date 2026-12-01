@@ -1,4 +1,8 @@
+import 'dart:io' show Platform;
+
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
 import 'package:sqflite/sqflite.dart';
 
 import '../core/format.dart';
@@ -22,7 +26,7 @@ class AppDb {
 
   Future<void> open({String? path}) async {
     if (_db != null) return;
-    final dbPath = path ?? p.join(await getDatabasesPath(), 'alarab.db');
+    final dbPath = path ?? p.join(await _baseDir(), 'alarab.db');
     _db = await openDatabase(
       dbPath,
       version: version,
@@ -36,6 +40,15 @@ class AppDb {
         await seed(db);
       },
     );
+  }
+
+  /// مكان حفظ قاعدة البيانات: مجلد بيانات التطبيق على سطح المكتب، أو المسار الافتراضي على الجوال
+  Future<String> _baseDir() async {
+    if (!kIsWeb && (Platform.isWindows || Platform.isLinux || Platform.isMacOS)) {
+      final dir = await getApplicationSupportDirectory();
+      return dir.path;
+    }
+    return getDatabasesPath();
   }
 
   Future<void> close() async {
