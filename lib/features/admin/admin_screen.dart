@@ -10,6 +10,7 @@ import '../../data/repos/settings_repo.dart';
 import '../../services/printer.dart';
 import '../../services/telegram.dart';
 import '../shift/shift_reset.dart';
+import '../insights/insights_screen.dart';
 import 'admin_pages.dart';
 import 'catalog_page.dart';
 
@@ -39,6 +40,7 @@ class AdminScreen extends StatelessWidget {
         final s = SettingsRepo.instance;
         final printer = PrinterService.instance;
         final tiles = <(String, String, IconData, Color, Widget Function())>[
+          ('مركز الذكاء', 'بضاعة راكدة، ربح ضعيف، ديون متأخرة، نجوم المبيعات', Icons.auto_awesome_rounded, AppColors.gold, () => const InsightsScreen()),
           ('الخطوط والخدمات', 'الشركات، أنواع الخطوط، الخدمات وأسعارها', Icons.sim_card_rounded, AppColors.asiacell, () => const CatalogPage()),
           ('المستخدمون', 'الموظفون والمدراء والرموز السرية', Icons.group_rounded, AppColors.info, () => const UsersPage()),
           ('معلومات المحل', s.shopName, Icons.storefront_rounded, AppColors.gold, () => const ShopInfoPage()),

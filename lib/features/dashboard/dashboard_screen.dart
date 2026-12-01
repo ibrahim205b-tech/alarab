@@ -7,6 +7,7 @@ import '../../core/theme.dart';
 import '../../core/widgets.dart';
 import '../../data/models.dart';
 import '../../data/repos/debts_repo.dart';
+import '../../data/repos/insights_repo.dart';
 import '../../data/repos/products_repo.dart';
 import '../../data/repos/repairs_repo.dart';
 import '../../data/repos/reports_repo.dart';
@@ -14,6 +15,7 @@ import '../../data/repos/sales_repo.dart';
 import '../../services/session.dart';
 import '../debts/debt_sheet.dart';
 import '../expenses/expenses_screen.dart';
+import '../insights/insights_screen.dart';
 import '../inventory/product_form.dart';
 import '../invoices/invoices_screen.dart';
 import '../lines/line_sale_sheet.dart';
@@ -90,6 +92,10 @@ class DashboardScreen extends StatelessWidget {
           children: [
             _Greeting(),
             const SizedBox(height: 14),
+            if (Session.instance.isAdmin) ...[
+              const _InsightsBanner(),
+              const SizedBox(height: 14),
+            ],
             if (wide)
               Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Expanded(flex: 5, child: Column(children: [hero, const SizedBox(height: 14), stats])),
@@ -109,6 +115,60 @@ class DashboardScreen extends StatelessWidget {
             recent,
           ],
         );
+      },
+    );
+  }
+}
+
+/// شريط مركز الذكاء — يعرض عدد التنبيهات ويفتح الشاشة
+class _InsightsBanner extends StatelessWidget {
+  const _InsightsBanner();
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<int>(
+      future: InsightsRepo.alertCount(),
+      builder: (context, snap) {
+        final n = snap.data ?? 0;
+        final has = n > 0;
+        return Pressable(
+          onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const InsightsScreen())),
+          child: Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(22),
+              gradient: LinearGradient(
+                begin: Alignment.topRight,
+                end: Alignment.bottomLeft,
+                colors: has
+                    ? [const Color(0xFF3A2416), const Color(0xFF1A130A)]
+                    : [context.cs.surfaceContainer, context.cs.surfaceContainerHigh],
+              ),
+              border: Border.all(color: (has ? AppColors.warning : AppColors.gold).withValues(alpha: .4)),
+            ),
+            child: Row(children: [
+              IconBadge(icon: Icons.auto_awesome_rounded, color: has ? AppColors.warning : AppColors.gold, size: 48),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  const Text('مركز الذكاء', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16.5)),
+                  const SizedBox(height: 2),
+                  Text(
+                    has ? 'عندك $n تنبيه يحتاج انتباهك — اضغط لتشوفها' : 'كل شي ممتاز — اضغط لنظرة على محلك',
+                    style: TextStyle(color: context.cs.onSurfaceVariant, fontSize: 12.5, height: 1.4),
+                  ),
+                ]),
+              ),
+              if (has)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  decoration: BoxDecoration(color: AppColors.warning, borderRadius: BorderRadius.circular(99)),
+                  child: Text('$n', style: const TextStyle(color: AppColors.ink, fontWeight: FontWeight.w800, fontSize: 15)),
+                )
+              else
+                Icon(Icons.chevron_left_rounded, color: context.cs.onSurfaceVariant),
+            ]),
+          ),
+        ).animate().fadeIn(duration: 400.ms).slideY(begin: .08, end: 0);
       },
     );
   }
