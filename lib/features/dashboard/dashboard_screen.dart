@@ -136,14 +136,9 @@ class _InsightsBanner extends StatelessWidget {
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(22),
-              gradient: LinearGradient(
-                begin: Alignment.topRight,
-                end: Alignment.bottomLeft,
-                colors: has
-                    ? [const Color(0xFF3A2416), const Color(0xFF1A130A)]
-                    : [context.cs.surfaceContainer, context.cs.surfaceContainerHigh],
-              ),
-              border: Border.all(color: (has ? AppColors.warning : AppColors.gold).withValues(alpha: .4)),
+              color: has ? AppColors.warning.withValues(alpha: .10) : context.cs.surfaceContainer,
+              border: Border.all(color: (has ? AppColors.warning : AppColors.primary).withValues(alpha: .35)),
+              boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .04), blurRadius: 16, offset: const Offset(0, 6))],
             ),
             child: Row(children: [
               IconBadge(icon: Icons.auto_awesome_rounded, color: has ? AppColors.warning : AppColors.gold, size: 48),
@@ -201,36 +196,36 @@ class _HeroCard extends StatelessWidget {
         gradient: const LinearGradient(
           begin: Alignment.topRight,
           end: Alignment.bottomLeft,
-          colors: [Color(0xFFF4DB97), AppColors.gold, Color(0xFF8E6A22)],
+          colors: [AppColors.primary, AppColors.primaryDeep, Color(0xFF0369A1)],
         ),
-        boxShadow: [BoxShadow(color: AppColors.gold.withValues(alpha: .35), blurRadius: 30, offset: const Offset(0, 12))],
+        boxShadow: [BoxShadow(color: AppColors.primaryDeep.withValues(alpha: .35), blurRadius: 30, offset: const Offset(0, 12))],
       ),
       child: Stack(children: [
         PositionedDirectional(
           end: -20,
           top: -20,
-          child: Icon(Icons.auto_graph_rounded, size: 140, color: AppColors.ink.withValues(alpha: .07)),
+          child: Icon(Icons.auto_graph_rounded, size: 140, color: Colors.white.withValues(alpha: .12)),
         ),
         Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
             Flexible(
               child: Text(d.resetToday ? 'مبيعات الوردية • منذ ${timeStr(d.shift)}' : 'مبيعات اليوم',
-                  style: const TextStyle(color: AppColors.ink, fontWeight: FontWeight.w800, fontSize: 16)),
+                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 16)),
             ),
             const Spacer(),
             if (diff != null)
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(color: AppColors.ink.withValues(alpha: .12), borderRadius: BorderRadius.circular(99)),
+                decoration: BoxDecoration(color: Colors.white.withValues(alpha: .2), borderRadius: BorderRadius.circular(99)),
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  Icon(diff >= 0 ? Icons.trending_up_rounded : Icons.trending_down_rounded, size: 16, color: AppColors.ink),
+                  Icon(diff >= 0 ? Icons.trending_up_rounded : Icons.trending_down_rounded, size: 16, color: Colors.white),
                   const SizedBox(width: 4),
-                  Text('${diff.abs()}% عن أمس', style: const TextStyle(color: AppColors.ink, fontWeight: FontWeight.w800, fontSize: 12)),
+                  Text('${diff.abs()}% عن أمس', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 12)),
                 ]),
               ),
           ]),
           const SizedBox(height: 6),
-          CountUp(today.revenue, style: const TextStyle(color: AppColors.ink, fontSize: 36, fontWeight: FontWeight.w800)),
+          CountUp(today.revenue, style: const TextStyle(color: Colors.white, fontSize: 36, fontWeight: FontWeight.w800)),
           const SizedBox(height: 10),
           Wrap(spacing: 16, runSpacing: 6, children: [
             _heroStat(Icons.receipt_long_rounded, '${today.count} عملية'),
@@ -240,7 +235,7 @@ class _HeroCard extends StatelessWidget {
           const SizedBox(height: 14),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-            decoration: BoxDecoration(color: AppColors.ink.withValues(alpha: .1), borderRadius: BorderRadius.circular(16)),
+            decoration: BoxDecoration(color: Colors.white.withValues(alpha: .15), borderRadius: BorderRadius.circular(16)),
             child: Row(children: [
               Expanded(child: _money('المستلم', today.received)),
               Expanded(child: _money('المصروفات', today.expenses)),
@@ -254,11 +249,11 @@ class _HeroCard extends StatelessWidget {
               onTap: () => confirmShiftReset(context),
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                decoration: BoxDecoration(color: AppColors.ink, borderRadius: BorderRadius.circular(12)),
+                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12)),
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  Icon(Session.instance.isAdmin ? Icons.restart_alt_rounded : Icons.lock_rounded, size: 18, color: AppColors.gold),
+                  Icon(Session.instance.isAdmin ? Icons.restart_alt_rounded : Icons.lock_rounded, size: 18, color: AppColors.primaryDeep),
                   const SizedBox(width: 6),
-                  const Text('تصفير الوردية', style: TextStyle(color: AppColors.gold, fontWeight: FontWeight.w800)),
+                  const Text('تصفير الوردية', style: TextStyle(color: AppColors.primaryDeep, fontWeight: FontWeight.w800)),
                 ]),
               ),
             ),
@@ -269,18 +264,18 @@ class _HeroCard extends StatelessWidget {
   }
 
   Widget _money(String label, int v) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(label, style: TextStyle(color: AppColors.ink.withValues(alpha: .7), fontSize: 12, fontWeight: FontWeight.w700)),
+        Text(label, style: TextStyle(color: Colors.white.withValues(alpha: .8), fontSize: 12, fontWeight: FontWeight.w700)),
         FittedBox(
           fit: BoxFit.scaleDown,
           alignment: AlignmentDirectional.centerStart,
-          child: Text(money(v), style: const TextStyle(color: AppColors.ink, fontWeight: FontWeight.w800, fontSize: 15)),
+          child: Text(money(v), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 15)),
         ),
       ]);
 
   Widget _heroStat(IconData i, String t) => Row(mainAxisSize: MainAxisSize.min, children: [
-        Icon(i, size: 18, color: AppColors.ink.withValues(alpha: .75)),
+        Icon(i, size: 18, color: Colors.white.withValues(alpha: .8)),
         const SizedBox(width: 4),
-        Text(t, style: TextStyle(color: AppColors.ink.withValues(alpha: .85), fontWeight: FontWeight.w700)),
+        Text(t, style: TextStyle(color: Colors.white.withValues(alpha: .92), fontWeight: FontWeight.w700)),
       ]);
 }
 

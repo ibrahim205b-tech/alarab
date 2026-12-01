@@ -329,7 +329,7 @@ class AppDb {
       'tg_ev_repair': '1',
       'tg_ev_debt': '1',
       'tg_ev_expense': '1',
-      'theme': 'dark',
+      'theme': 'light',
     };
     for (final e in settings.entries) {
       await db.insert('settings', {'key': e.key, 'value': e.value});

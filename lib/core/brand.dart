@@ -23,16 +23,16 @@ class BrandMark extends StatelessWidget {
         gradient: const LinearGradient(
           begin: Alignment.topRight,
           end: Alignment.bottomLeft,
-          colors: [Color(0xFFF4DB97), AppColors.gold, Color(0xFF9C7526)],
+          colors: [AppColors.primary, AppColors.primaryDeep, Color(0xFF0369A1)],
         ),
-        boxShadow: [BoxShadow(color: AppColors.gold.withValues(alpha: .45), blurRadius: size * .4, offset: Offset(0, size * .12))],
+        boxShadow: [BoxShadow(color: AppColors.primary.withValues(alpha: .40), blurRadius: size * .4, offset: Offset(0, size * .12))],
       ),
       alignment: Alignment.center,
       child: Stack(alignment: Alignment.center, children: [
-        Icon(Icons.storefront_rounded, size: size * .5, color: AppColors.ink),
+        Icon(Icons.storefront_rounded, size: size * .5, color: Colors.white),
         Positioned(
           top: size * .1,
-          child: Icon(Icons.workspace_premium_rounded, size: size * .22, color: AppColors.ink.withValues(alpha: .85)),
+          child: Icon(Icons.workspace_premium_rounded, size: size * .22, color: Colors.white.withValues(alpha: .9)),
         ),
       ]),
     );
@@ -53,7 +53,7 @@ class BrandTitle extends StatelessWidget {
   Widget build(BuildContext context) {
     return Column(mainAxisSize: MainAxisSize.min, children: [
       ShaderMask(
-        shaderCallback: (r) => const LinearGradient(colors: [Color(0xFFF4DB97), AppColors.gold, Color(0xFFB08A3A)]).createShader(r),
+        shaderCallback: (r) => const LinearGradient(colors: [AppColors.primary, AppColors.primaryDeep, Color(0xFF0369A1)]).createShader(r),
         child: Text(SettingsRepo.instance.shopName,
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: size, fontWeight: FontWeight.w800, color: Colors.white, height: 1.2)),

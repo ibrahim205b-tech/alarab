@@ -14,6 +14,11 @@ class SettingsRepo {
     _cache
       ..clear()
       ..addEntries(rows.map((r) => MapEntry(r['key'].toString(), r['value']?.toString() ?? '')));
+    // ترقية لمرة واحدة إلى الهوية الجديدة الفاتحة (السماوية)
+    if (_cache['ui_sky'] != '1') {
+      await set('theme', 'light');
+      await set('ui_sky', '1');
+    }
   }
 
   String get(String key, [String def = '']) => _cache[key] ?? def;

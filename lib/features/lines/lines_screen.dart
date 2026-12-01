@@ -275,9 +275,9 @@ class _TodayBanner extends StatelessWidget {
         gradient: const LinearGradient(
           begin: Alignment.topRight,
           end: Alignment.bottomLeft,
-          colors: [Color(0xFFE5202E), Color(0xFF8E1520)],
+          colors: [AppColors.primary, AppColors.primaryDeep, Color(0xFF0369A1)],
         ),
-        boxShadow: [BoxShadow(color: AppColors.asiacell.withValues(alpha: .35), blurRadius: 24, offset: const Offset(0, 10))],
+        boxShadow: [BoxShadow(color: AppColors.primaryDeep.withValues(alpha: .35), blurRadius: 24, offset: const Offset(0, 10))],
       ),
       child: Row(children: [
         Container(

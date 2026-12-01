@@ -17,7 +17,7 @@ import 'services/telegram.dart';
 class ThemeController extends ChangeNotifier {
   ThemeController._();
   static final ThemeController instance = ThemeController._();
-  ThemeMode get mode => SettingsRepo.instance.get('theme', 'dark') == 'light' ? ThemeMode.light : ThemeMode.dark;
+  ThemeMode get mode => SettingsRepo.instance.get('theme', 'light') == 'dark' ? ThemeMode.dark : ThemeMode.light;
   Future<void> toggle() async {
     await SettingsRepo.instance.set('theme', mode == ThemeMode.dark ? 'light' : 'dark');
     notifyListeners();
@@ -37,7 +37,7 @@ class AlarabApp extends StatelessWidget {
         debugShowCheckedModeBanner: false,
         theme: AppTheme.light(),
         darkTheme: AppTheme.dark(),
-        themeMode: startupError != null ? ThemeMode.dark : ThemeController.instance.mode,
+        themeMode: startupError != null ? ThemeMode.light : ThemeController.instance.mode,
         locale: const Locale('ar', 'IQ'),
         supportedLocales: const [Locale('ar', 'IQ'), Locale('ar'), Locale('en')],
         localizationsDelegates: const [

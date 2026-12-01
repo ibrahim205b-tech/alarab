@@ -1,29 +1,40 @@
 import 'package:flutter/material.dart';
 
-/// ألوان الهوية: أسود فاخر + ذهبي "العراب"
+/// ألوان الهوية الجديدة: أزرق سماوي احترافي (Sky Blue) على خلفية فاتحة
 class AppColors {
-  static const gold = Color(0xFFD9B25F);
-  static const goldDeep = Color(0xFFB08A3A);
-  static const goldSoft = Color(0xFFF3E2B8);
+  // الهوية الأساسية
+  static const primary = Color(0xFF0EA5E9); // سماوي
+  static const primaryDeep = Color(0xFF0284C7); // أزرق عميق (الأزرار والإجراءات)
+  static const sky = Color(0xFFE0F2FE); // سماوي فاتح
+  static const bg = Color(0xFFF4FAFE); // الخلفية
+  static const surface = Color(0xFFFFFFFF); // البطاقات
+  static const navy = Color(0xFF0F172A); // النص الغامق
+  static const slate = Color(0xFF64748B); // النص الثانوي
+  static const line = Color(0xFFE2E8F0); // الحدود
 
-  static const ink = Color(0xFF0D1015);
-  static const inkSurface = Color(0xFF151A21);
-  static const inkCard = Color(0xFF1B222B);
-  static const inkLine = Color(0xFF2A323D);
+  // حالات
+  static const success = Color(0xFF16A34A);
+  static const danger = Color(0xFFDC2626);
+  static const warning = Color(0xFFF59E0B);
+  static const info = Color(0xFF0EA5E9);
+  static const purple = Color(0xFF7C3AED);
+  static const teal = Color(0xFF0D9488);
 
-  static const paper = Color(0xFFF6F3EC);
-  static const paperCard = Color(0xFFFFFFFF);
-  static const paperLine = Color(0xFFE6E0D3);
-
-  static const success = Color(0xFF2FBF71);
-  static const danger = Color(0xFFE5484D);
-  static const warning = Color(0xFFF5A524);
-  static const info = Color(0xFF3E8BFF);
-  static const purple = Color(0xFF8B5CF6);
-  static const teal = Color(0xFF14B8A6);
-
+  // شركات الاتصال (هوية ثابتة)
   static const asiacell = Color(0xFFE5202E);
   static const zain = Color(0xFF7B2D8E);
+
+  // أسماء سابقة (توافق) — أُعيد توجيهها للهوية الجديدة
+  static const gold = primaryDeep; // اللون المميِّز للعلامة ← أزرق عميق
+  static const goldDeep = Color(0xFF0369A1);
+  static const goldSoft = sky;
+  static const ink = navy; // النص الغامق / كان خلفية داكنة
+  static const inkSurface = Color(0xFF0B1220);
+  static const inkCard = Color(0xFF0F1A2E);
+  static const inkLine = Color(0xFF1E293B);
+  static const paper = bg;
+  static const paperCard = surface;
+  static const paperLine = line;
 }
 
 class AppTheme {
@@ -36,24 +47,24 @@ class AppTheme {
     final isDark = b == Brightness.dark;
     final scheme = ColorScheme(
       brightness: b,
-      primary: isDark ? AppColors.gold : AppColors.goldDeep,
-      onPrimary: AppColors.ink,
-      primaryContainer: isDark ? const Color(0xFF3A3020) : AppColors.goldSoft,
-      onPrimaryContainer: isDark ? AppColors.goldSoft : const Color(0xFF3A2C0E),
-      secondary: AppColors.teal,
+      primary: isDark ? AppColors.primary : AppColors.primaryDeep,
+      onPrimary: Colors.white,
+      primaryContainer: isDark ? const Color(0xFF0B3A52) : AppColors.sky,
+      onPrimaryContainer: isDark ? AppColors.sky : const Color(0xFF0C4A6E),
+      secondary: AppColors.primary,
       onSecondary: Colors.white,
       error: AppColors.danger,
       onError: Colors.white,
-      surface: isDark ? AppColors.inkSurface : AppColors.paper,
-      onSurface: isDark ? const Color(0xFFECE7DC) : const Color(0xFF1C1B18),
-      surfaceContainerLowest: isDark ? AppColors.ink : Colors.white,
-      surfaceContainerLow: isDark ? const Color(0xFF181E26) : const Color(0xFFFBF9F4),
-      surfaceContainer: isDark ? AppColors.inkCard : AppColors.paperCard,
-      surfaceContainerHigh: isDark ? const Color(0xFF222A35) : const Color(0xFFF1ECE1),
-      surfaceContainerHighest: isDark ? const Color(0xFF29323E) : const Color(0xFFEAE3D5),
-      onSurfaceVariant: isDark ? const Color(0xFF9AA3AF) : const Color(0xFF6B665C),
-      outline: isDark ? AppColors.inkLine : AppColors.paperLine,
-      outlineVariant: isDark ? const Color(0xFF232B35) : const Color(0xFFEFEAE0),
+      surface: isDark ? AppColors.inkSurface : AppColors.bg,
+      onSurface: isDark ? const Color(0xFFE6EEF5) : AppColors.navy,
+      surfaceContainerLowest: isDark ? const Color(0xFF070C14) : Colors.white,
+      surfaceContainerLow: isDark ? const Color(0xFF0E1726) : const Color(0xFFFBFDFF),
+      surfaceContainer: isDark ? AppColors.inkCard : Colors.white,
+      surfaceContainerHigh: isDark ? const Color(0xFF16233A) : const Color(0xFFEDF5FB),
+      surfaceContainerHighest: isDark ? const Color(0xFF1D2D47) : const Color(0xFFE1EDF6),
+      onSurfaceVariant: isDark ? const Color(0xFF94A3B8) : AppColors.slate,
+      outline: isDark ? AppColors.inkLine : AppColors.line,
+      outlineVariant: isDark ? const Color(0xFF17283F) : const Color(0xFFEEF4F9),
     );
 
     final base = ThemeData(
@@ -188,7 +199,7 @@ class AppTheme {
       }),
       floatingActionButtonTheme: FloatingActionButtonThemeData(
         backgroundColor: scheme.primary,
-        foregroundColor: AppColors.ink,
+        foregroundColor: Colors.white,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
         extendedTextStyle: const TextStyle(fontFamily: fontFamily, fontWeight: FontWeight.w800, fontSize: 15),
       ),

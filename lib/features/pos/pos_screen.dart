@@ -256,18 +256,18 @@ class _CartBar extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(20),
-          gradient: const LinearGradient(colors: [Color(0xFFF4DB97), AppColors.gold, Color(0xFFB08A3A)]),
-          boxShadow: [BoxShadow(color: AppColors.gold.withValues(alpha: .4), blurRadius: 20, offset: const Offset(0, 8))],
+          gradient: const LinearGradient(colors: [AppColors.primary, AppColors.primaryDeep, Color(0xFF0369A1)]),
+          boxShadow: [BoxShadow(color: AppColors.primaryDeep.withValues(alpha: .4), blurRadius: 20, offset: const Offset(0, 8))],
         ),
         child: Row(children: [
           Badge(
             label: Text('${cart.units}'),
-            backgroundColor: AppColors.ink,
-            child: const Icon(Icons.shopping_bag_rounded, color: AppColors.ink, size: 28),
+            backgroundColor: const Color(0xFF0369A1),
+            child: const Icon(Icons.shopping_bag_rounded, color: Colors.white, size: 28),
           ),
           const SizedBox(width: 14),
-          const Expanded(child: Text('عرض السلة وإتمام البيع', style: TextStyle(color: AppColors.ink, fontWeight: FontWeight.w800, fontSize: 15))),
-          Text(money(cart.total), style: const TextStyle(color: AppColors.ink, fontWeight: FontWeight.w800, fontSize: 17)),
+          const Expanded(child: Text('عرض السلة وإتمام البيع', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 15))),
+          Text(money(cart.total), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 17)),
         ]),
       ),
     );

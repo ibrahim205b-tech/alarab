@@ -265,12 +265,8 @@ class SessionHello extends StatelessWidget {
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(22),
-        gradient: const LinearGradient(
-          begin: Alignment.topRight,
-          end: Alignment.bottomLeft,
-          colors: [Color(0xFF2A2416), Color(0xFF14110A)],
-        ),
-        border: Border.all(color: AppColors.gold.withValues(alpha: .3)),
+        color: AppColors.sky,
+        border: Border.all(color: AppColors.primary.withValues(alpha: .3)),
       ),
       child: Row(children: [
         const IconBadge(icon: Icons.auto_awesome_rounded, color: AppColors.gold, size: 46),
