@@ -152,22 +152,18 @@ class _HomeShellState extends State<HomeShell> {
         final idx = mainTabs.contains(section) ? mainTabs.indexOf(section) : 4;
         return Scaffold(
           body: SafeArea(bottom: false, child: content),
-          bottomNavigationBar: NavigationBar(
-            selectedIndex: idx,
-            onDestinationSelected: (i) {
+          bottomNavigationBar: _FloatingNav(
+            index: idx,
+            moreIcon: idx == 4 ? section.icon : Icons.grid_view_rounded,
+            moreLabel: idx == 4 ? section.short : 'المزيد',
+            tabs: mainTabs,
+            onTap: (i) {
               if (i < 4) {
                 _select(mainTabs[i]);
               } else {
                 _showMore(section);
               }
             },
-            destinations: [
-              for (final s in mainTabs) NavigationDestination(icon: Icon(s.icon), label: s.short),
-              NavigationDestination(
-                icon: Icon(idx == 4 ? section.icon : Icons.grid_view_rounded),
-                label: idx == 4 ? section.short : 'المزيد',
-              ),
-            ],
           ),
         );
       },
@@ -214,6 +210,113 @@ class _HomeShellState extends State<HomeShell> {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// شريط سفلي عائم: منفصل عن الحافة، العنصر النشط حبة زرقاء ممتلئة (أيقونة + اسم)
+class _FloatingNav extends StatelessWidget {
+  final int index;
+  final List<Section> tabs;
+  final IconData moreIcon;
+  final String moreLabel;
+  final void Function(int) onTap;
+  const _FloatingNav({
+    required this.index,
+    required this.tabs,
+    required this.moreIcon,
+    required this.moreLabel,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = context.cs;
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
+        child: Container(
+          height: 70,
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          decoration: BoxDecoration(
+            color: cs.surfaceContainer,
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(color: cs.outline.withValues(alpha: .7)),
+            boxShadow: [
+              BoxShadow(
+                color: AppColors.primaryDeep.withValues(alpha: context.isDark ? .25 : .18),
+                blurRadius: 24,
+                offset: const Offset(0, 10),
+              ),
+            ],
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceAround,
+            children: [
+              for (var i = 0; i < tabs.length; i++)
+                _FloatingNavItem(
+                  icon: tabs[i].icon,
+                  label: tabs[i].short,
+                  selected: index == i,
+                  onTap: () => onTap(i),
+                ),
+              _FloatingNavItem(
+                icon: moreIcon,
+                label: moreLabel,
+                selected: index == 4,
+                onTap: () => onTap(4),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _FloatingNavItem extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+  const _FloatingNavItem({required this.icon, required this.label, required this.selected, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Pressable(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 260),
+        curve: Curves.easeOutCubic,
+        padding: EdgeInsets.symmetric(horizontal: selected ? 18 : 12, vertical: 11),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(16),
+          gradient: selected
+              ? const LinearGradient(
+                  begin: Alignment.topRight,
+                  end: Alignment.bottomLeft,
+                  colors: [AppColors.primary, AppColors.primaryDeep],
+                )
+              : null,
+          boxShadow: selected
+              ? [BoxShadow(color: AppColors.primaryDeep.withValues(alpha: .45), blurRadius: 14, offset: const Offset(0, 5))]
+              : null,
+        ),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(icon, size: 24, color: selected ? Colors.white : context.cs.onSurfaceVariant),
+          AnimatedSize(
+            duration: const Duration(milliseconds: 260),
+            curve: Curves.easeOutCubic,
+            child: selected
+                ? Padding(
+                    padding: const EdgeInsetsDirectional.only(start: 8),
+                    child: Text(label, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 14)),
+                  )
+                : const SizedBox.shrink(),
+          ),
+        ]),
       ),
     );
   }
