@@ -77,6 +77,25 @@ class LinesRepo {
     changed();
   }
 
+  /// نوع الخط الافتراضي المخفي — حتى تبقى الإضافة بسيطة (اسم + سعر فقط)
+  /// بدون أن يُضطر المستخدم لإضافة شركة أو نوع خط. يُنشأ تلقائياً مرة واحدة.
+  static Future<LineType> defaultLineType() async {
+    const gold = 0xFFD9B25F;
+    var carrier = (await db.query('carriers', orderBy: 'sort, id', limit: 1)).firstOrNull;
+    carrier ??= {'id': await db.insert('carriers', {'name': 'خطوط', 'color': gold, 'sort': 1})};
+    final carrierId = (carrier['id'] as num).toInt();
+    final existing = (await db.query('line_types', where: 'carrier_id = ?', whereArgs: [carrierId], orderBy: 'sort, id', limit: 1)).firstOrNull;
+    final id = existing != null ? (existing['id'] as num).toInt() : await db.insert('line_types', {'carrier_id': carrierId, 'name': 'خطوط', 'color': gold, 'sort': 1});
+    final name = existing != null ? (existing['name']?.toString() ?? 'خطوط') : 'خطوط';
+    return LineType(id, carrierId, name, gold, 'خطوط', true);
+  }
+
+  /// إضافة خدمة بسيطة: اسم + سعر فقط (مثل "ريد ١٥")
+  static Future<int> addSimpleService(String name, int price) async {
+    final type = await defaultLineType();
+    return addService(type.id, name, price, 0);
+  }
+
   static Future<int> addService(int lineTypeId, String name, int price, int cost) async {
     final id = await db.insert('services',
         {'line_type_id': lineTypeId, 'name': name.trim(), 'price': price, 'cost': cost, 'active': 1, 'sort': 50});

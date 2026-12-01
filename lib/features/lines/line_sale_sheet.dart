@@ -8,28 +8,27 @@ import '../../data/repos/lines_repo.dart';
 import '../invoices/receipt_actions.dart';
 
 /// نافذة إضافة خط مباع — كلها اختيارات (بدون كتابة)
-Future<void> showLineSaleSheet(BuildContext context, {LineType? type, Service? service, LineSale? edit}) async {
+Future<void> showLineSaleSheet(BuildContext context, {Service? service, LineSale? edit}) async {
   final r = await showAppSheet<(LineSale, Invoice)>(
-      context, _LineSaleSheet(initialType: type, initialService: service, edit: edit),
+      context, _LineSaleSheet(initialService: service, edit: edit),
       maxWidth: 720);
   if (r == null || !context.mounted) return;
   final (sale, inv) = r;
-  await showInvoiceSuccess(context, inv, subtitle: '${sale.carrierName} • ${sale.lineTypeName} • ${sale.serviceName}');
+  await showInvoiceSuccess(context, inv, subtitle: sale.serviceName);
 }
 
 class _LineSaleSheet extends StatefulWidget {
-  final LineType? initialType;
   final Service? initialService;
   final LineSale? edit;
-  const _LineSaleSheet({this.initialType, this.initialService, this.edit});
+  const _LineSaleSheet({this.initialService, this.edit});
   @override
   State<_LineSaleSheet> createState() => _LineSaleSheetState();
 }
 
 class _LineSaleSheetState extends State<_LineSaleSheet> {
-  List<LineType> _types = [];
   List<Service> _allServices = [];
-  LineType? _type;
+  final Map<int, LineType> _typeById = {};
+  LineType? _fallbackType;
   Service? _service;
   int? _amount;
   final _phone = TextEditingController();
@@ -43,28 +42,31 @@ class _LineSaleSheetState extends State<_LineSaleSheet> {
   }
 
   Future<void> _load() async {
-    final types = await LinesRepo.lineTypes(activeOnly: true);
+    final types = await LinesRepo.lineTypes();
     final services = await LinesRepo.services(activeOnly: true);
+    final fallback = await LinesRepo.defaultLineType();
     if (!mounted) return;
     setState(() {
-      _types = types;
       _allServices = services;
+      _typeById
+        ..clear()
+        ..addEntries(types.map((t) => MapEntry(t.id, t)));
+      _fallbackType = fallback;
       _loading = false;
       final e = widget.edit;
       if (e != null) {
-        _type = types.where((t) => t.id == e.lineTypeId).firstOrNull;
         _service = services.where((s) => s.id == e.serviceId).firstOrNull;
         _amount = e.amount;
         _phone.text = e.customerPhone;
-      } else {
-        _type = widget.initialType == null ? null : types.where((t) => t.id == widget.initialType!.id).firstOrNull;
-        _service = widget.initialService == null ? null : services.where((s) => s.id == widget.initialService!.id).firstOrNull;
+      } else if (widget.initialService != null) {
+        _service = services.where((s) => s.id == widget.initialService!.id).firstOrNull;
         _amount = _service?.price;
       }
     });
   }
 
-  List<Service> get _services => _type == null ? const [] : _allServices.where((s) => s.lineTypeId == _type!.id).toList();
+  /// نوع الخط المرتبط بالخدمة (داخلي — لا يراه المستخدم)
+  LineType? get _type => _service == null ? null : (_typeById[_service!.lineTypeId] ?? _fallbackType);
 
   Future<void> _submit() async {
     if (_type == null || _service == null || (_amount ?? 0) <= 0) return;
@@ -119,50 +121,25 @@ class _LineSaleSheetState extends State<_LineSaleSheet> {
       ),
       child: _loading
           ? const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator()))
-          : _types.isEmpty
-              ? const EmptyState(icon: Icons.sim_card_alert_rounded, title: 'لا توجد أنواع خطوط', message: 'أضفها من الإدارة ← الخطوط والخدمات')
+          : _allServices.isEmpty
+              ? const EmptyState(icon: Icons.sim_card_alert_rounded, title: 'لا توجد خدمات بعد', message: 'أضف خدمة من زر "إضافة خدمة" في قسم الخطوط')
               : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  _StepLabel(n: 1, text: 'نوع الخط', done: _type != null),
-                  ChoiceGrid<LineType>(
-                    items: _types,
-                    selected: _type,
-                    label: (t) => t.name,
-                    sublabel: (t) => t.carrierName,
-                    color: (t) => Color(t.color),
-                    icon: (t) => Icons.sim_card_rounded,
-                    onSelect: (t) => setState(() {
-                      if (_type?.id != t.id) {
-                        _type = t;
-                        _service = null;
-                        _amount = null;
-                      }
+                  _StepLabel(n: 1, text: 'اختر الخدمة', done: _service != null),
+                  ChoiceGrid<Service>(
+                    items: _allServices,
+                    selected: _service,
+                    minTileWidth: 150,
+                    label: (s) => s.name,
+                    sublabel: (s) => money(s.price),
+                    color: (s) => const Color(0xFFD9B25F),
+                    icon: (s) => Icons.sim_card_rounded,
+                    onSelect: (s) => setState(() {
+                      _service = s;
+                      _amount = s.price;
                     }),
                   ),
                   const SizedBox(height: 18),
-                  _StepLabel(n: 2, text: 'الخدمة المباعة', done: _service != null),
-                  AnimatedSize(
-                    duration: const Duration(milliseconds: 300),
-                    curve: Curves.easeOutCubic,
-                    child: _type == null
-                        ? _Hint('اختر نوع الخط أولاً لتظهر خدماته')
-                        : _services.isEmpty
-                            ? _Hint('لا توجد خدمات لنوع "${_type!.name}" — أضفها من الإدارة')
-                            : ChoiceGrid<Service>(
-                                key: ValueKey(_type!.id),
-                                items: _services,
-                                selected: _service,
-                                minTileWidth: 140,
-                                label: (s) => s.name,
-                                sublabel: (s) => money(s.price),
-                                color: (s) => Color(_type!.color),
-                                onSelect: (s) => setState(() {
-                                  _service = s;
-                                  _amount = s.price;
-                                }),
-                              ),
-                  ),
-                  const SizedBox(height: 18),
-                  _StepLabel(n: 3, text: 'المبلغ المستلم', done: (_amount ?? 0) > 0),
+                  _StepLabel(n: 2, text: 'المبلغ المستلم', done: (_amount ?? 0) > 0),
                   AnimatedSize(
                     duration: const Duration(milliseconds: 300),
                     child: _service == null

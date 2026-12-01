@@ -73,45 +73,192 @@ class _ServicesTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return DataView<(List<LineType>, List<Service>, List<LineSale>)>(
+    return DataView<(List<Service>, List<LineSale>)>(
       load: () async {
         final today = await ReportsRepo.shiftStart();
         return (
-          await LinesRepo.lineTypes(activeOnly: true),
           await LinesRepo.services(activeOnly: true),
           await LinesRepo.sales(from: today),
         );
       },
       builder: (context, d) {
-        final (types, services, todaySales) = d;
+        final (services, todaySales) = d;
         final todayTotal = todaySales.fold<int>(0, (s, e) => s + e.amount);
-        final byCarrier = <String, List<LineType>>{};
-        for (final t in types) {
-          byCarrier.putIfAbsent(t.carrierName, () => []).add(t);
+        final soldCount = <int, int>{};
+        for (final s in todaySales) {
+          if (s.serviceId != null) soldCount[s.serviceId!] = (soldCount[s.serviceId!] ?? 0) + 1;
         }
         return ListView(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
           children: [
             _TodayBanner(count: todaySales.length, total: todayTotal),
-            const SizedBox(height: 18),
-            if (types.isEmpty)
-              const EmptyState(icon: Icons.sim_card_alert_rounded, title: 'لا توجد خدمات بعد', message: 'أضف أنواع الخطوط والخدمات من قسم الإدارة'),
-            for (final entry in byCarrier.entries) ...[
-              SectionTitle(entry.key, subtitle: '${entry.value.length} أنواع خطوط'),
-              for (var i = 0; i < entry.value.length; i++)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: _LineTypeCard(
-                    type: entry.value[i],
-                    services: services.where((s) => s.lineTypeId == entry.value[i].id).toList(),
-                    soldToday: todaySales.where((s) => s.lineTypeId == entry.value[i].id).length,
-                  ).stagger(i),
-                ),
-              const SizedBox(height: 8),
-            ],
+            const SizedBox(height: 16),
+            Row(children: [
+              const Expanded(child: SectionTitle('الخدمات', subtitle: 'اضغط خدمة لبيعها مباشرة')),
+              FilledButton.tonalIcon(
+                onPressed: () => showAddServiceSheet(context),
+                icon: const Icon(Icons.add_rounded, size: 20),
+                label: const Text('إضافة خدمة'),
+              ),
+            ]),
+            const SizedBox(height: 12),
+            if (services.isEmpty)
+              const EmptyState(
+                icon: Icons.sim_card_alert_rounded,
+                title: 'لا توجد خدمات بعد',
+                message: 'اضغط "إضافة خدمة" لإضافة أول خدمة مثل ريد ١٥ وسعرها',
+              )
+            else
+              LayoutBuilder(builder: (c, cons) {
+                const gap = 12.0;
+                final cols = cons.maxWidth > 560 ? 3 : 2;
+                final w = (cons.maxWidth - (cols - 1) * gap) / cols;
+                return Wrap(spacing: gap, runSpacing: gap, children: [
+                  for (var i = 0; i < services.length; i++)
+                    SizedBox(
+                      width: w,
+                      child: _ServiceCard(service: services[i], soldToday: soldCount[services[i].id] ?? 0).stagger(i),
+                    ),
+                ]);
+              }),
           ],
         );
       },
+    );
+  }
+}
+
+/// بطاقة خدمة واحدة — ضغطة = بيع مباشر
+class _ServiceCard extends StatelessWidget {
+  final Service service;
+  final int soldToday;
+  const _ServiceCard({required this.service, required this.soldToday});
+
+  @override
+  Widget build(BuildContext context) {
+    const color = AppColors.gold;
+    return AppCard(
+      padding: const EdgeInsets.all(14),
+      onTap: () => showLineSaleSheet(context, service: service),
+      onLongPress: () => showAddServiceSheet(context, edit: service),
+      borderColor: color.withValues(alpha: .3),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          const IconBadge(icon: Icons.sim_card_rounded, color: color, size: 42),
+          const Spacer(),
+          if (soldToday > 0) Pill('$soldToday', color: color, icon: Icons.trending_up_rounded),
+        ]),
+        const SizedBox(height: 12),
+        Text(service.name, maxLines: 2, overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800, height: 1.25)),
+        const SizedBox(height: 4),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: AlignmentDirectional.centerStart,
+          child: Text(money(service.price), style: const TextStyle(color: color, fontSize: 18, fontWeight: FontWeight.w800)),
+        ),
+      ]),
+    );
+  }
+}
+
+/// نافذة بسيطة لإضافة/تعديل خدمة: الاسم + السعر فقط
+Future<void> showAddServiceSheet(BuildContext context, {Service? edit}) async {
+  if (!await AdminGate.require(context, reason: 'إضافة أو تعديل الخدمات للمدير فقط')) return;
+  if (!context.mounted) return;
+  await showAppSheet(context, _AddServiceSheet(edit: edit), maxWidth: 480);
+}
+
+class _AddServiceSheet extends StatefulWidget {
+  final Service? edit;
+  const _AddServiceSheet({this.edit});
+  @override
+  State<_AddServiceSheet> createState() => _AddServiceSheetState();
+}
+
+class _AddServiceSheetState extends State<_AddServiceSheet> {
+  late final _name = TextEditingController(text: widget.edit?.name ?? '');
+  late final _price = TextEditingController(text: widget.edit == null ? '' : numFmt(widget.edit!.price));
+  bool _busy = false;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _price.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    final name = _name.text.trim();
+    final price = parseMoney(_price.text);
+    if (name.isEmpty) {
+      toast(context, 'اكتب اسم الخدمة', error: true);
+      return;
+    }
+    if (price <= 0) {
+      toast(context, 'اكتب سعر الخدمة', error: true);
+      return;
+    }
+    setState(() => _busy = true);
+    try {
+      if (widget.edit != null) {
+        await LinesRepo.updateService(widget.edit!.id, name: name, price: price);
+      } else {
+        await LinesRepo.addSimpleService(name, price);
+      }
+      if (mounted) {
+        Navigator.pop(context);
+        toast(context, widget.edit != null ? 'تم حفظ التعديل' : 'تمت إضافة الخدمة');
+      }
+    } catch (e) {
+      if (mounted) toast(context, errText(e), error: true);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _delete() async {
+    if (!await confirm(context, 'حذف الخدمة؟', 'لن تظهر عند البيع. الخطوط المباعة سابقاً تبقى محفوظة.', danger: true, ok: 'حذف')) return;
+    await LinesRepo.deleteService(widget.edit!.id);
+    if (mounted) {
+      Navigator.pop(context);
+      toast(context, 'تم حذف الخدمة');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SheetScaffold(
+      title: widget.edit != null ? 'تعديل الخدمة' : 'إضافة خدمة',
+      icon: Icons.sim_card_rounded,
+      actions: [
+        if (widget.edit != null)
+          IconButton(onPressed: _delete, icon: const Icon(Icons.delete_outline_rounded, color: AppColors.danger)),
+      ],
+      footer: FilledButton.icon(
+        onPressed: _busy ? null : _save,
+        icon: _busy
+            ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.5))
+            : const Icon(Icons.check_circle_rounded),
+        label: const Text('حفظ'),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text('اكتب اسم الخدمة وسعرها فقط — بدون أي تعقيد.',
+            style: TextStyle(color: context.cs.onSurfaceVariant)),
+        const SizedBox(height: 16),
+        TextField(
+          controller: _name,
+          textCapitalization: TextCapitalization.words,
+          autofocus: widget.edit == null,
+          decoration: const InputDecoration(
+            labelText: 'اسم الخدمة',
+            hintText: 'مثال: ريد ١٥',
+            prefixIcon: Icon(Icons.badge_rounded),
+          ),
+        ),
+        const SizedBox(height: 14),
+        MoneyField(controller: _price, label: 'السعر'),
+      ]),
     );
   }
 }
@@ -152,57 +299,6 @@ class _TodayBanner extends StatelessWidget {
         ]),
       ]),
     ).animate().fadeIn(duration: 400.ms).slideY(begin: -.1, end: 0, curve: Curves.easeOutCubic);
-  }
-}
-
-class _LineTypeCard extends StatelessWidget {
-  final LineType type;
-  final List<Service> services;
-  final int soldToday;
-  const _LineTypeCard({required this.type, required this.services, required this.soldToday});
-
-  @override
-  Widget build(BuildContext context) {
-    final color = Color(type.color);
-    return AppCard(
-      padding: const EdgeInsets.all(14),
-      borderColor: color.withValues(alpha: .35),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Row(children: [
-          IconBadge(icon: Icons.sim_card_rounded, color: color),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(type.name, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-              Text('${services.length} خدمات', style: TextStyle(color: context.cs.onSurfaceVariant, fontSize: 12.5)),
-            ]),
-          ),
-          if (soldToday > 0) Pill('اليوم $soldToday', color: color, icon: Icons.trending_up_rounded),
-        ]),
-        const SizedBox(height: 12),
-        if (services.isEmpty)
-          Text('لا توجد خدمات — أضفها من الإدارة', style: TextStyle(color: context.cs.onSurfaceVariant))
-        else
-          Wrap(spacing: 8, runSpacing: 8, children: [
-            for (final s in services)
-              Pressable(
-                onTap: () => showLineSaleSheet(context, type: type, service: s),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(14),
-                    color: color.withValues(alpha: .1),
-                    border: Border.all(color: color.withValues(alpha: .3)),
-                  ),
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(s.name, style: const TextStyle(fontWeight: FontWeight.w800)),
-                    Text(money(s.price), style: TextStyle(color: color, fontWeight: FontWeight.w700, fontSize: 12.5)),
-                  ]),
-                ),
-              ),
-          ]),
-      ]),
-    );
   }
 }
 
@@ -358,11 +454,12 @@ class _SoldTile extends StatelessWidget {
         const SizedBox(width: 12),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(sale.serviceName, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+            Text(sale.serviceName, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
             const SizedBox(height: 2),
-            Text('${sale.carrierName} • ${sale.lineTypeName}${sale.customerPhone.isNotEmpty ? ' • ${sale.customerPhone}' : ''}',
-                style: TextStyle(color: context.cs.onSurfaceVariant, fontSize: 12.5)),
+            if (sale.customerPhone.isNotEmpty)
+              Text(sale.customerPhone, style: TextStyle(color: context.cs.onSurfaceVariant, fontSize: 12.5)),
             Text('${timeStr(DateTime.fromMillisecondsSinceEpoch(sale.createdAt))} • ${dateMs(sale.createdAt)} • ${sale.userName}',
+                maxLines: 1, overflow: TextOverflow.ellipsis,
                 style: TextStyle(color: context.cs.onSurfaceVariant, fontSize: 11.5)),
           ]),
         ),
@@ -382,9 +479,7 @@ class _SoldTile extends StatelessWidget {
           icon: Icons.sim_card_rounded,
           footer: inv == null ? null : ReceiptButtons(doc: invoicePdf(inv), name: inv.code),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            InfoRow('الشركة', sale.carrierName, icon: Icons.cell_tower_rounded),
-            InfoRow('نوع الخط', sale.lineTypeName, icon: Icons.sim_card_rounded),
-            InfoRow('الخدمة', sale.serviceName, icon: Icons.widgets_rounded),
+            InfoRow('الخدمة', sale.serviceName, icon: Icons.sim_card_rounded),
             InfoRow('المبلغ', money(sale.amount), icon: Icons.payments_rounded, bold: true),
             if (sale.customerPhone.isNotEmpty) InfoRow('الرقم', sale.customerPhone, icon: Icons.phone_rounded),
             InfoRow('الوقت', dateTimeMs(sale.createdAt), icon: Icons.schedule_rounded),
